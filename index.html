@@ -9,15 +9,16 @@
         body { background: radial-gradient(circle, #1a202c 0%, #000000 100%); }
         .loader { border-top-color: #3b82f6; animation: spin 1s linear infinite; }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .history-card:hover { transform: translateY(-5px); transition: 0.3s; }
     </style>
 </head>
-<body class="text-white min-h-screen flex flex-col items-center p-5">
+<body class="text-white min-h-screen flex flex-col items-center p-5 font-sans">
 
     <h1 class="text-5xl font-extrabold my-8 text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-600">
         Gyandip AI
     </h1>
 
-    <div class="w-full max-w-lg bg-gray-800/50 backdrop-blur-md p-6 rounded-2xl border border-gray-700 shadow-2xl">
+    <div class="w-full max-w-lg bg-gray-800/50 backdrop-blur-md p-6 rounded-2xl border border-gray-700 shadow-2xl mb-10">
         <input type="text" id="promptInput" placeholder="Apni kalpana likhein..." 
             class="w-full p-4 rounded-xl bg-gray-900 border border-gray-600 focus:ring-2 focus:ring-blue-500 mb-4 text-lg">
         
@@ -27,7 +28,6 @@
                 <option value="realistic, highly detailed, 8k">Realistic</option>
                 <option value="anime style, vibrant colors">Anime</option>
                 <option value="3d render, unreal engine 5, masterpiece">3D Render</option>
-                <option value="oil painting, artistic">Artistic</option>
             </select>
         </div>
 
@@ -37,17 +37,22 @@
         </button>
     </div>
 
-    <div id="resultArea" class="mt-10 hidden flex flex-col items-center">
+    <div id="resultArea" class="hidden flex flex-col items-center mb-16">
         <div id="loader" class="loader ease-linear rounded-full border-4 border-t-4 border-gray-200 h-16 w-16 mb-4"></div>
-        <img id="generatedImg" src="" alt="AI Image" class="rounded-2xl shadow-2xl max-w-full h-auto border-4 border-gray-800 hidden">
-        
-        <button id="downloadBtn" onclick="downloadImg()" 
-            class="mt-6 bg-green-600 hover:bg-green-700 px-8 py-3 rounded-full font-bold shadow-lg hidden">
-            Download HD Image
-        </button>
+        <img id="generatedImg" src="" alt="AI Image" class="rounded-2xl shadow-2xl max-w-md h-auto border-4 border-gray-800 hidden">
+        <button id="downloadBtn" onclick="downloadImg()" class="mt-6 bg-green-600 hover:bg-green-700 px-8 py-3 rounded-full font-bold shadow-lg hidden">Download HD Image</button>
+    </div>
+
+    <div class="w-full max-w-4xl">
+        <h2 class="text-2xl font-bold mb-6 border-b border-gray-700 pb-2 text-blue-400">Recent Creations</h2>
+        <div id="historyGrid" class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            </div>
     </div>
 
     <script>
+        // Load history when page opens
+        window.onload = displayHistory;
+
         async function generateImage() {
             const promptInput = document.getElementById('promptInput').value;
             const style = document.getElementById('styleSelect').value;
@@ -67,7 +72,8 @@
             dlBtn.classList.add('hidden');
             loader.classList.remove('hidden');
 
-            const imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(fullPrompt)}?width=1024&height=1024&nologo=true&seed=${Math.floor(Math.random() * 1000000)}`;
+            const seed = Math.floor(Math.random() * 1000000);
+            const imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(fullPrompt)}?width=1024&height=1024&nologo=true&seed=${seed}`;
 
             img.src = imageUrl;
             img.onload = () => {
@@ -76,7 +82,29 @@
                 dlBtn.classList.remove('hidden');
                 btn.innerText = "Image Banayein";
                 btn.disabled = false;
+                
+                // History mein save karein
+                saveToHistory(imageUrl, promptInput);
             };
+        }
+
+        function saveToHistory(url, prompt) {
+            let history = JSON.parse(localStorage.getItem('ai_history') || '[]');
+            history.unshift({ url, prompt, date: new Date().toLocaleTimeString() });
+            if(history.length > 8) history.pop(); // Sirf last 8 images rakhein
+            localStorage.setItem('ai_history', JSON.stringify(history));
+            displayHistory();
+        }
+
+        function displayHistory() {
+            const grid = document.getElementById('historyGrid');
+            const history = JSON.parse(localStorage.getItem('ai_history') || '[]');
+            grid.innerHTML = history.map(item => `
+                <div class="history-card bg-gray-800 rounded-lg overflow-hidden border border-gray-700 shadow-md">
+                    <img src="${item.url}" class="w-full aspect-square object-cover" onclick="window.open('${item.url}')">
+                    <p class="p-2 text-xs truncate text-gray-400">${item.prompt}</p>
+                </div>
+            `).join('');
         }
 
         async function downloadImg() {
@@ -90,7 +118,6 @@
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
-            window.URL.revokeObjectURL(url);
         }
     </script>
 </body>
